@@ -1,0 +1,26 @@
+Sprites del juego.
+
+La lista COMPLETA de lo que hay y lo que falta esta en CONTENIDO.md
+(en la raiz del proyecto).
+
+COMO ANADIR UNA IMAGEN NUEVA
+
+1. Guarda el PNG de OpenArt aqui, con el nombre que quieras.
+
+2. Conviertelo (quita el fondo a cuadros y lo deja a tamano de sprite):
+
+     python herramientas/convertir-sprite.py assets/sprites/loQueSea.png assets/sprites/limo.png
+
+   OJO: el fondo a cuadros de OpenArt NO es transparencia, es un tablero
+   pintado dentro de la imagen aunque el fichero sea .png. Sin este paso
+   saldria el ajedrez en el mapa.
+
+3. Abre js/sprites.js, busca SUSTITUCIONES y anade su linea:
+
+     'limo': 'assets/sprites/limo.png',
+
+El nombre de la izquierda tiene que ser uno de los de CONTENIDO.md.
+Si una imagen falla al cargar se usa el dibujo por codigo y el juego sigue
+funcionando igual.
+
+Los originales sin recortar se guardan en assets/originales/.

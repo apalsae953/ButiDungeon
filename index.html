@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ButiDungeon — Roguelike táctico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+<div id="app">
+
+  <!-- =========================================================
+       PANTALLA: MENÚ PRINCIPAL
+       ========================================================= -->
+  <section id="pantalla-menu" class="pantalla activa">
+    <div class="menu-caja">
+
+      <header class="menu-cabecera">
+        <h1 class="titulo">BUTI<span>DUNGEON</span></h1>
+        <p class="subtitulo">Roguelike táctico · cero azar en el combate</p>
+      </header>
+
+      <div class="menu-cuerpo">
+
+        <div class="menu-columna">
+          <h2 class="seccion">Elige tu clase</h2>
+          <p class="nota">No podrás cambiarla durante la partida.</p>
+
+          <div class="clases">
+            <div class="tarjeta-clase" data-clase="guerrero">
+              <div class="tc-retrato"></div>
+              <div class="tc-nombre"></div>
+              <div class="tc-lema"></div>
+              <div class="tc-stats"></div>
+              <div class="tc-desc"></div>
+              <div class="tc-hechizos-etq">Habilidades</div>
+              <div class="tc-hechizos"></div>
+            </div>
+            <div class="tarjeta-clase" data-clase="mago">
+              <div class="tc-retrato"></div>
+              <div class="tc-nombre"></div>
+              <div class="tc-lema"></div>
+              <div class="tc-stats"></div>
+              <div class="tc-desc"></div>
+              <div class="tc-hechizos-etq">Hechizos</div>
+              <div class="tc-hechizos"></div>
+            </div>
+          </div>
+
+          <div class="semilla-fila">
+            <label for="campo-semilla">SEMILLA</label>
+            <input id="campo-semilla" maxlength="12" spellcheck="false">
+            <button id="btn-semilla-azar" class="boton-secundario">Otra</button>
+          </div>
+          <p class="nota">La misma semilla genera siempre la misma mazmorra. Compártela para competir en igualdad.</p>
+
+          <button id="btn-jugar" class="boton-principal grande">DESCENDER</button>
+          <button id="btn-bestiario" class="boton-secundario ancho">VER BESTIARIO</button>
+        </div>
+
+        <div class="menu-columna">
+          <h2 class="seccion">Cómo se juega</h2>
+          <ul class="reglas">
+            <li><b>Solo se descubre la casilla que pisas.</b> No ves lo que hay al lado: cada paso es una apuesta. Puedes moverte a cualquiera de las 8 casillas contiguas, diagonales incluidas.</li>
+            <li><b>Pisar una casilla nueva te cura muy poco</b> (menos del 1% de tu vida). Andar NO es un botiquín: la vida de verdad está en los cristales, las pociones y las subidas de nivel, y hay que ir a buscarla. En un piso entero solo hay curación para unas 7 peleas de las 35 que te encontrarás.</li>
+            <li><b>Si al destapar sale un monstruo, no entras:</b> se queda ahí bloqueando el paso. Rodéalo, mátalo o déjalo donde está.</li>
+            <li><b>Destapar despierta la mazmorra (Vigilia).</b> Pasado un margen inicial, cada casilla que destapes fortalece a los enemigos que aún no has descubierto <b>y al jefe</b>, cuyos números suben en vivo. Saquear de más te lo pone todo más difícil: ahí está la decisión de la partida.</li>
+            <li><b>Hay trampas escondidas.</b> Púas que te sacan un buen bocado, runas que te vacían el recurso y alarmas que disparan la Vigilia. Andar a ciegas cuesta.</li>
+            <li><b>Un clic = un intercambio de golpes.</b> Puedes pegar dos veces, largarte a explorar para curarte y volver a rematar.</li>
+            <li><b>El daño es exacto y se ve antes de atacar.</b> Pasa el ratón por encima de cualquier bicho: verás lo que le haces, lo que te hace y con cuánta vida acabas.</li>
+            <li><b>Subir de nivel te cura un 35%.</b> No es un botón de reinicio: aguantar al límite y rematar justo entonces sigue siendo la jugada maestra, pero no te salva de todo.</li>
+            <li><b>No debes explorar el mapa entero.</b> No te dará tiempo ni te compensa: cada casilla sin pisar es un jefe más débil y oro extra al bajar.</li>
+            <li><b>Cada jefe te da una pasiva.</b> Y el siguiente piso será más duro. Hasta que caigas.</li>
+          </ul>
+
+          <h2 class="seccion">Controles</h2>
+          <div class="controles">
+            <div><kbd>Clic</kbd> Destapar / mover / atacar / lanzar</div>
+            <div><kbd>WASD</kbd> <kbd>↑↓←→</kbd> Moverte en cruz</div>
+            <div><kbd>Teclado numérico</kbd> Moverte en las 8 direcciones</div>
+            <div><kbd>1</kbd>–<kbd>5</kbd> Hechizos y habilidades</div>
+            <div><kbd>Q</kbd> Poción de vida · <kbd>E</kbd> Poción de recurso</div>
+            <div><kbd>Esc</kbd> / <kbd>Clic dcho.</kbd> Cancelar hechizo</div>
+          </div>
+
+          <h2 class="seccion">Tu récord</h2>
+          <div id="menu-record" class="record"></div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       PANTALLA: PARTIDA
+       ========================================================= -->
+  <section id="pantalla-juego" class="pantalla">
+
+    <aside id="panel">
+      <div class="panel-marco">
+        <div id="panel-retrato" class="panel-bloque"></div>
+
+        <h3 class="panel-titulo">Estadísticas</h3>
+        <div id="panel-stats" class="panel-bloque"></div>
+
+        <h3 class="panel-titulo">Inventario</h3>
+        <div id="panel-inventario" class="panel-bloque rejilla-inventario"></div>
+
+        <h3 class="panel-titulo">Habilidades y Pasivas</h3>
+        <div id="panel-poderes" class="panel-bloque rejilla-poderes"></div>
+
+        <div class="panel-credito">Personajes diseñados con ayuda de OpenArt.ai</div>
+      </div>
+    </aside>
+
+    <main id="zona-mapa">
+      <div id="barra-superior"></div>
+      <div id="marco-lienzo">
+        <canvas id="lienzo"></canvas>
+      </div>
+      <div id="registro"></div>
+    </main>
+
+  </section>
+
+  <!-- Tooltip flotante compartido -->
+  <div id="tooltip" class="oculto"></div>
+
+  <!-- Capa de modales -->
+  <div id="capa-modal" class="oculto">
+    <div id="modal" class="modal"></div>
+  </div>
+
+</div>
+
+<script src="js/sprites.js"></script>
+<script src="js/azar.js"></script>
+<script src="js/bestiario.js"></script>
+<script src="js/datos.js"></script>
+<script src="js/objetos.js"></script>
+<script src="js/jugador.js"></script>
+<script src="js/combate.js"></script>
+<script src="js/mazmorra.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/juego.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

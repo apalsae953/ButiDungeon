@@ -1,0 +1,16 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "butidungeon",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-u",
+        "C:\\Users\\Snoker_131\\Documents\\Proyectos Web\\ButiDungeon\\servidor-local.py",
+        "8126",
+        "C:\\Users\\Snoker_131\\Documents\\Proyectos Web\\ButiDungeon"
+      ],
+      "port": 8126
+    }
+  ]
+}
