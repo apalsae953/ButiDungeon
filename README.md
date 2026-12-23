@@ -39,6 +39,18 @@ Abre `index.html` en el navegador.
 
 Al hacer clic en una casilla lejana ya explorada, el personaje va solo.
 
+#### En el móvil
+
+| Acción | Gesto |
+|---|---|
+| Destapar / mover | Tocar la casilla |
+| Ver el combate antes de pegar | Tocar al monstruo: abre su ficha |
+| Atacar | Botón **ATACAR** de la ficha, o tocar otra vez al monstruo |
+| Lanzar una habilidad | Tocar la habilidad y luego al monstruo |
+| Mover el mapa | Arrastrarlo con el dedo |
+| Ver el piso entero | Botón del marco, en la barra superior |
+| Estadísticas, equipo y pasivas | Tocar el retrato |
+
 ---
 
 ## Las reglas que de verdad importan
@@ -70,7 +82,7 @@ Al hacer clic en una casilla lejana ya explorada, el personaje va solo.
    dos veces, largarte a explorar para curarte y volver a rematar. Ahí está todo
    el juego.
 8. **El daño es exacto y se ve antes.** Pasa el ratón por encima de cualquier
-   bicho: te dice lo que le haces, lo que te hace, cuántos intercambios dura la
+   bicho (o tócalo, en el móvil): te dice lo que le haces, lo que te hace, cuántos intercambios dura la
    pelea, con cuánta vida acabas y cuánta XP suelta. Si un golpe te va a matar,
    el juego te pide un segundo clic de confirmación.
 9. **Subir de nivel te cura un 35%.** No es un botón de reinicio: aguantar al

@@ -57,6 +57,61 @@ const Render = (() => {
     canvas.width = m.cols * TILE;
     canvas.height = m.filas * TILE;
     ctx.imageSmoothingEnabled = false;
+    // El CSS compacto calcula con esto el tamaño de casilla en pantalla.
+    canvas.style.setProperty('--cols', m.cols);
+    canvas.style.setProperty('--filas', m.filas);
+    recentrar();
+  }
+
+  /* --------------------------------------------------------------
+     Cámara (solo actúa si el mapa no cabe entero, o sea, en móvil)
+     --------------------------------------------------------------
+     El marco del lienzo es un contenedor con desplazamiento nativo: el
+     jugador lo arrastra con el dedo y nosotros lo centramos cada vez
+     que el personaje cambia de casilla. */
+  const camara = { x: null, y: null, siguiendo: false, saltar: true, dx: 0, dy: 0 };
+
+  // Coloca la vista en el personaje de golpe (piso nuevo, giro, zoom).
+  function recentrar() { camara.siguiendo = true; camara.saltar = true; }
+
+  // El dedo manda: si el jugador toca el mapa, dejamos de moverlo.
+  function soltarCamara() { camara.siguiendo = false; }
+
+  function seguir(pos, dt) {
+    const marcoMapa = canvas.parentElement;
+    if (pos.x !== camara.x || pos.y !== camara.y) {
+      camara.x = pos.x; camara.y = pos.y;
+      if (!camara.siguiendo) { camara.dx = marcoMapa.scrollLeft; camara.dy = marcoMapa.scrollTop; }
+      camara.siguiendo = true;
+    }
+    if (!camara.siguiendo || !marcoMapa.clientWidth) return;
+
+    const lado = canvas.offsetWidth / (canvas.width / TILE);
+    const limitar = (v, max) => Math.max(0, Math.min(v, max));
+    const fx = limitar(canvas.offsetLeft + (pos.x + 0.5) * lado - marcoMapa.clientWidth / 2,
+                       marcoMapa.scrollWidth - marcoMapa.clientWidth);
+    const fy = limitar(canvas.offsetTop + (pos.y + 0.5) * lado - marcoMapa.clientHeight / 2,
+                       marcoMapa.scrollHeight - marcoMapa.clientHeight);
+
+    const sinAnimacion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const k = (camara.saltar || sinAnimacion) ? 1 : 1 - Math.exp(-dt / 70);
+    // La posición exacta se lleva aparte porque scrollLeft redondea.
+    camara.dx += (fx - camara.dx) * k;
+    camara.dy += (fy - camara.dy) * k;
+    if (Math.abs(fx - camara.dx) < 0.5 && Math.abs(fy - camara.dy) < 0.5) {
+      camara.dx = fx; camara.dy = fy;
+      camara.siguiendo = false;
+      camara.saltar = false;
+    }
+    marcoMapa.scrollLeft = camara.dx;
+    marcoMapa.scrollTop = camara.dy;
+  }
+
+  // Bordes en pantalla de una fila del mapa (para no taparla con la ficha).
+  function filaEnPantalla(y) {
+    const r = canvas.getBoundingClientRect();
+    const lado = r.height / (canvas.height / TILE);
+    return { arriba: r.top + y * lado, abajo: r.top + (y + 1) * lado };
   }
 
   function casillaDesdeEvento(ev) {
@@ -571,6 +626,7 @@ const Render = (() => {
 
   return {
     TILE, iniciar, ajustarTamano, dibujar, casillaDesdeEvento,
+    seguir, recentrar, soltarCamara, filaEnPantalla,
     aviso, destello, sacudir, colorNivel
   };
 })();

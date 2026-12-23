@@ -2,7 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0c0a0e">
 <title>ButiDungeon — Roguelike táctico</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -53,7 +54,8 @@
 
           <div class="semilla-fila">
             <label for="campo-semilla">SEMILLA</label>
-            <input id="campo-semilla" maxlength="12" spellcheck="false">
+            <input id="campo-semilla" maxlength="12" spellcheck="false" autocomplete="off"
+                   autocapitalize="characters" autocorrect="off" enterkeyhint="done">
             <button id="btn-semilla-azar" class="boton-secundario">Otra</button>
           </div>
           <p class="nota">La misma semilla genera siempre la misma mazmorra. Compártela para competir en igualdad.</p>
@@ -70,15 +72,24 @@
             <li><b>Si al destapar sale un monstruo, no entras:</b> se queda ahí bloqueando el paso. Rodéalo, mátalo o déjalo donde está.</li>
             <li><b>Destapar despierta la mazmorra (Vigilia).</b> Pasado un margen inicial, cada casilla que destapes fortalece a los enemigos que aún no has descubierto <b>y al jefe</b>, cuyos números suben en vivo. Saquear de más te lo pone todo más difícil: ahí está la decisión de la partida.</li>
             <li><b>Hay trampas escondidas.</b> Púas que te sacan un buen bocado, runas que te vacían el recurso y alarmas que disparan la Vigilia. Andar a ciegas cuesta.</li>
-            <li><b>Un clic = un intercambio de golpes.</b> Puedes pegar dos veces, largarte a explorar para curarte y volver a rematar.</li>
-            <li><b>El daño es exacto y se ve antes de atacar.</b> Pasa el ratón por encima de cualquier bicho: verás lo que le haces, lo que te hace y con cuánta vida acabas.</li>
+            <li class="solo-raton"><b>Un clic = un intercambio de golpes.</b> Puedes pegar dos veces, largarte a explorar para curarte y volver a rematar.</li>
+            <li class="solo-tactil"><b>Un toque = un intercambio de golpes.</b> Puedes pegar dos veces, largarte a explorar para curarte y volver a rematar.</li>
+            <li class="solo-raton"><b>El daño es exacto y se ve antes de atacar.</b> Pasa el ratón por encima de cualquier bicho: verás lo que le haces, lo que te hace y con cuánta vida acabas.</li>
+            <li class="solo-tactil"><b>El daño es exacto y se ve antes de atacar.</b> Toca a cualquier bicho: verás lo que le haces, lo que te hace y con cuánta vida acabas. El primer toque nunca ataca.</li>
             <li><b>Subir de nivel te cura un 35%.</b> No es un botón de reinicio: aguantar al límite y rematar justo entonces sigue siendo la jugada maestra, pero no te salva de todo.</li>
             <li><b>No debes explorar el mapa entero.</b> No te dará tiempo ni te compensa: cada casilla sin pisar es un jefe más débil y oro extra al bajar.</li>
             <li><b>Cada jefe te da una pasiva.</b> Y el siguiente piso será más duro. Hasta que caigas.</li>
           </ul>
 
           <h2 class="seccion">Controles</h2>
-          <div class="controles">
+          <div class="controles solo-tactil">
+            <div><kbd>Tocar casilla</kbd> Destapar o moverte</div>
+            <div><kbd>Tocar monstruo</kbd> Ver el combate; otra vez para atacar</div>
+            <div><kbd>Arrastrar</kbd> Mirar el resto del mapa</div>
+            <div><kbd>Tocar tu retrato</kbd> Estadísticas, equipo y habilidades</div>
+            <div><kbd>Barra inferior</kbd> Pociones y habilidades</div>
+          </div>
+          <div class="controles solo-raton">
             <div><kbd>Clic</kbd> Destapar / mover / atacar / lanzar</div>
             <div><kbd>WASD</kbd> <kbd>↑↓←→</kbd> Moverte en cruz</div>
             <div><kbd>Teclado numérico</kbd> Moverte en las 8 direcciones</div>

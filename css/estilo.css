@@ -29,6 +29,25 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
+/* Base táctil. Sin overscroll-behavior, tirar del mapa hacia abajo recarga
+   la página y se pierde la partida. */
+html, body { overscroll-behavior: none; }
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+button, canvas, .tarjeta-clase, .casilla, #panel-retrato, #barra-superior {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Textos que solo tienen sentido con ratón o solo con el dedo. */
+@media (pointer: coarse) { .solo-raton { display: none !important; } }
+@media not all and (pointer: coarse) { .solo-tactil { display: none !important; } }
+
 img, canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 
 body {
@@ -41,6 +60,7 @@ body {
   font-size: 19px;
   line-height: 1.35;
   min-height: 100vh;
+  min-height: 100dvh;
   overflow-x: hidden;
 }
 
@@ -89,9 +109,11 @@ body::before {
   transition: transform .08s, background .15s, box-shadow .15s;
   box-shadow: inset 0 0 0 1px rgba(0,0,0,.6), 0 3px 0 rgba(0,0,0,.5);
 }
-.boton-principal:hover, .boton-secundario:hover {
-  background: linear-gradient(180deg, #55401f, #33251a);
-  box-shadow: inset 0 0 0 1px rgba(0,0,0,.6), 0 0 16px rgba(201,162,39,.35), 0 3px 0 rgba(0,0,0,.5);
+@media (hover: hover) and (pointer: fine) {
+  .boton-principal:hover, .boton-secundario:hover {
+    background: linear-gradient(180deg, #55401f, #33251a);
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.6), 0 0 16px rgba(201,162,39,.35), 0 3px 0 rgba(0,0,0,.5);
+  }
 }
 .boton-principal:active, .boton-secundario:active { transform: translateY(2px); }
 .boton-principal.grande { width: 100%; padding: 18px; font-size: 13px; }
@@ -193,7 +215,9 @@ kbd {
   text-align: center;
   transition: border-color .15s, box-shadow .15s, transform .1s;
 }
-.tarjeta-clase:hover { border-color: #8a6c33; transform: translateY(-2px); }
+@media (hover: hover) and (pointer: fine) {
+  .tarjeta-clase:hover { border-color: #8a6c33; transform: translateY(-2px); }
+}
 .tarjeta-clase.elegida {
   border-color: var(--oro);
   box-shadow: 0 0 0 1px var(--oro), 0 0 22px rgba(201,162,39,.35);
@@ -392,10 +416,12 @@ kbd {
 }
 .casilla.llena { box-shadow: inset 0 0 10px rgba(240,212,120,.16); }
 .casilla.pocion { cursor: pointer; }
-.casilla.pocion:hover { border-color: var(--oro-claro); }
 .casilla.agotada { opacity: .35; }
 .casilla.poder { cursor: pointer; }
-.casilla.poder:hover { border-color: var(--oro-claro); }
+@media (hover: hover) and (pointer: fine) {
+  .casilla.pocion:hover, .casilla.poder:hover { border-color: var(--oro-claro); }
+}
+.casilla.pocion:active, .casilla[data-hechizo]:active { transform: scale(.94); border-color: var(--oro-claro); }
 .casilla.pasiva { border-color: var(--oro); box-shadow: inset 0 0 12px rgba(240,212,120,.2); }
 .casilla.sin-recurso { opacity: .38; filter: grayscale(.7); }
 .casilla.bloqueado { cursor: help; background: #14100b; border-style: dashed; }
@@ -468,8 +494,14 @@ kbd {
   cursor: pointer;
   box-shadow: inset 0 0 8px rgba(0,0,0,.55);
 }
-.boton-icono:hover { border-color: var(--oro-claro); box-shadow: 0 0 14px rgba(201,162,39,.4); }
+@media (hover: hover) and (pointer: fine) {
+  .boton-icono:hover { border-color: var(--oro-claro); box-shadow: 0 0 14px rgba(201,162,39,.4); }
+}
+.boton-icono:active { transform: scale(.94); border-color: var(--oro-claro); }
 .boton-icono .sprite { width: 28px; height: 28px; }
+.boton-icono svg { width: 20px; height: 20px; display: block; fill: none; stroke: var(--oro-claro); stroke-width: 2.5; }
+/* Lo que solo aparece en la disposición compacta (ver ADAPTABLE). */
+.boton-icono.solo-compacto, .solo-compacto { display: none; }
 
 #marco-lienzo {
   border: 3px solid var(--oro);
@@ -518,7 +550,7 @@ kbd {
    ============================================================= */
 #tooltip {
   position: fixed;
-  z-index: 900;
+  z-index: 1100;        /* por encima de los modales: el bestiario también lo usa */
   max-width: 340px;
   background: linear-gradient(180deg, #1e1811, #12100c);
   border: 2px solid var(--oro);
@@ -594,6 +626,53 @@ kbd {
   color: var(--texto-tenue); font-size: 15px;
 }
 
+/* --- Versión táctil: ficha anclada al borde del mapa ---
+   Con el dedo no hay "pasar por encima", así que la previsualización no
+   persigue al puntero: se queda quieta, no tapa la casilla tocada y trae
+   su propio botón de acción. La posición la calcula UI.colocarAnclado(). */
+#tooltip.anclado {
+  max-width: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+}
+#tooltip.anclado .tt-cuerpo {
+  padding: 9px 12px 7px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  line-height: 1.1;
+}
+#tooltip.anclado .tt-cab {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px;
+  font-size: 10px; margin-bottom: 3px; padding-right: 34px;
+}
+#tooltip.anclado .fc-pv { font-size: 9px; color: var(--texto); }
+/* Filas "rótulo · dato" de la ficha de combate */
+.fc-fila {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+  padding: 2px 0;
+  color: var(--texto-tenue);
+}
+.fc-fila > span { font-family: var(--f-pixel); font-size: 6px; line-height: 1.5; color: var(--oro); }
+.fc-fila b { color: #fff; }
+.fc-fila.fc-golpe { border-top: 1px solid #3a2c1c; margin-top: 3px; padding-top: 6px; }
+.fc-fila.fc-golpe > div { color: var(--texto); }
+.tt-acciones { padding: 0 10px 10px; flex: none; }
+.tt-acciones button { width: 100%; min-height: 44px; padding: 10px; font-size: 11px; }
+.tt-acciones .peligro { border-color: var(--rojo); color: #ffd9d0; background: linear-gradient(180deg, #7a1f1f, #451212); }
+.tt-cerrar {
+  position: absolute; top: 0; right: 0;
+  width: 44px; height: 44px;
+  background: none; border: 0; cursor: pointer;
+  color: var(--texto);
+  font-family: var(--f-pixel); font-size: 13px;
+}
+.tt-cerrar:active { color: var(--oro-claro); }
+
 /* =============================================================
    MODALES
    ============================================================= */
@@ -609,7 +688,8 @@ kbd {
   border: 3px solid var(--oro);
   padding: 30px;
   max-width: 860px; width: 100%;
-  max-height: 92vh; overflow-y: auto;
+  max-height: 92vh; max-height: 92dvh; overflow-y: auto;
+  overscroll-behavior: contain;
   box-shadow: 0 0 60px rgba(0,0,0,.9), inset 0 0 0 2px rgba(0,0,0,.6);
   animation: aparecer .22s ease-out;
 }
@@ -636,11 +716,14 @@ kbd {
   font-family: var(--f-texto);
   transition: border-color .12s, transform .1s, box-shadow .15s;
 }
-.opcion:hover:not(.deshabilitada) {
-  border-color: var(--oro);
-  transform: translateY(-3px);
-  box-shadow: 0 0 22px rgba(201,162,39,.35);
+@media (hover: hover) and (pointer: fine) {
+  .opcion:hover:not(.deshabilitada) {
+    border-color: var(--oro);
+    transform: translateY(-3px);
+    box-shadow: 0 0 22px rgba(201,162,39,.35);
+  }
 }
+.opcion:active:not(.deshabilitada) { transform: scale(.97); border-color: var(--oro); }
 .opcion.deshabilitada { opacity: .4; cursor: not-allowed; }
 .opcion-icono { display: flex; justify-content: center; margin-bottom: 10px; }
 .opcion-icono .sprite { width: 46px; height: 46px; }
@@ -678,7 +761,7 @@ kbd {
    ADAPTABLE
    ============================================================= */
 @media (max-width: 1080px) {
-  .menu-cuerpo { grid-template-columns: 1fr; }
+  .menu-cuerpo { grid-template-columns: minmax(0, 1fr); }
   #pantalla-juego.activa { flex-direction: column; align-items: stretch; }
   #panel { width: 100%; flex: 1 1 auto; }
   .rejilla-inventario { grid-template-columns: repeat(8, 1fr); }
@@ -706,6 +789,7 @@ kbd {
   gap: 10px;
   max-height: 56vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 4px;
 }
 
@@ -718,9 +802,13 @@ kbd {
   cursor: help;
   transition: border-color .12s, transform .1s;
 }
-.best-ficha:hover { border-color: var(--oro); transform: translateY(-2px); }
+@media (hover: hover) and (pointer: fine) {
+  .best-ficha:hover { border-color: var(--oro); transform: translateY(-2px); }
+}
 .best-ficha.jefe { border-color: #7a3a2a; background: linear-gradient(180deg, #33201a, #1c110d); }
-.best-ficha.jefe:hover { border-color: var(--rojo-claro); }
+@media (hover: hover) and (pointer: fine) {
+  .best-ficha.jefe:hover { border-color: var(--rojo-claro); }
+}
 
 .best-arte { display: flex; justify-content: center; align-items: flex-end; height: 52px; }
 .best-arte .sprite { width: 48px; height: 48px; }
@@ -753,3 +841,237 @@ kbd {
 }
 
 .boton-secundario.ancho { width: 100%; margin-top: 10px; padding: 12px; font-size: 9px; }
+
+/* =============================================================
+   FICHA DEL PERSONAJE (se abre tocando el retrato en móvil)
+   ============================================================= */
+.modal-personaje { max-width: 560px; }
+.pj-grupo { margin-top: 16px; }
+.pj-linea {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #33281c;
+}
+.pj-linea.sin-icono { grid-template-columns: minmax(0, 1fr) auto; }
+.pj-linea .sprite { width: 32px; height: 32px; grid-row: span 2; }
+.pj-linea.bloqueada { opacity: .5; }
+.pj-nombre { font-family: var(--f-pixel); font-size: 9px; line-height: 1.5; color: var(--oro-claro); }
+.pj-valor { font-family: var(--f-pixel); font-size: 9px; color: var(--texto); text-align: right; }
+.pj-desc { grid-column: 2 / -1; font-size: 16px; line-height: 1.2; color: var(--texto-tenue); }
+.pj-linea.sin-icono .pj-desc { grid-column: 1 / -1; }
+
+/* =============================================================
+   DISPOSICIÓN COMPACTA (móviles y tabletas en vertical)
+   -------------------------------------------------------------
+   La partida ocupa la pantalla justa, sin desplazar la página: vida
+   arriba, mapa en el centro y pociones y habilidades abajo, donde
+   llega el pulgar. El mapa es un contenedor con desplazamiento propio:
+   las casillas miden al menos 48 px y Render.seguir() lo centra en el
+   personaje.
+   OJO: esta condición está repetida en UI.CONSULTA_COMPACTA.
+   ============================================================= */
+@media (max-width: 760px), (max-width: 1080px) and (pointer: coarse) {
+
+  /* --- Menú --- */
+  .menu-caja { padding: calc(20px + env(safe-area-inset-top, 0px)) 12px calc(32px + env(safe-area-inset-bottom, 0px)); }
+  .menu-cabecera { margin-bottom: 18px; }
+  .subtitulo { font-size: 8px; line-height: 1.8; margin-top: 10px; }
+  .menu-cuerpo { gap: 18px; }
+  .menu-columna { padding: 16px 14px; }
+  .nota { font-size: 16px; margin: 6px 0 12px; }
+
+  .clases { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .tarjeta-clase {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    column-gap: 12px;
+    align-content: start;
+    text-align: left;
+    padding: 10px;
+  }
+  .tarjeta-clase:active { transform: scale(.985); }
+  .tc-retrato { grid-row: 1 / span 3; margin: 0; align-self: start; }
+  .tc-retrato .sprite { width: 76px; height: 76px; }
+  .tc-nombre { margin-bottom: 2px; }
+  .tc-lema { min-height: 0; line-height: 1.15; }
+  .tc-stats { grid-template-columns: repeat(2, auto); justify-content: start; gap: 6px 16px; font-size: 8px; margin: 6px 0 0; padding: 0; border: 0; }
+  .tc-desc, .tc-hechizos-etq, .tc-hechizos { grid-column: 1 / -1; }
+  .tc-desc { margin-top: 10px; line-height: 1.2; }
+  .tc-hechizos { line-height: 1.2; }
+  /* Solo la clase elegida enseña su detalle: así DESCENDER queda a mano. */
+  .tarjeta-clase:not(.elegida) .tc-desc,
+  .tarjeta-clase:not(.elegida) .tc-hechizos-etq,
+  .tarjeta-clase:not(.elegida) .tc-hechizos { display: none; }
+
+  .semilla-fila { margin-top: 14px; }
+  #campo-semilla { min-width: 0; font-size: 16px; padding: 8px 10px; }   /* menos de 16 px y iOS amplía la página */
+  .semilla-fila .boton-secundario { min-height: 40px; }
+  .semilla-fila + .nota { display: none; }          /* así DESCENDER cabe en la primera pantalla */
+  .semilla-fila ~ .boton-principal { margin-top: 14px; }
+
+  /* --- Partida --- */
+  #pantalla-juego.activa {
+    display: grid;
+    gap: 6px;
+    height: 100vh;
+    height: 100dvh;
+    padding: calc(6px + env(safe-area-inset-top, 0px))
+             calc(8px + env(safe-area-inset-right, 0px))
+             calc(6px + env(safe-area-inset-bottom, 0px))
+             calc(8px + env(safe-area-inset-left, 0px));
+    align-items: stretch;
+    grid-template-columns: 58px auto minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "retrato  stats    stats"
+      "barra    barra    barra"
+      "mapa     mapa     mapa"
+      "registro registro registro"
+      "pociones pociones poderes";
+  }
+  /* El panel y la zona del mapa se disuelven: sus bloques pasan a ser
+     celdas directas de la rejilla. */
+  #panel, .panel-marco, #zona-mapa { display: contents; }
+  .panel-marco::before, .panel-marco::after { content: none; }
+  .panel-titulo, .panel-credito, .retrato-datos, .stat-rejilla, .etq-xp { display: none; }
+  .panel-bloque { margin: 0; }
+  .solo-compacto { display: revert; }
+  .boton-icono.solo-compacto { display: flex; }
+  .boton-icono .solo-amplio { display: none; }
+
+  #panel-retrato { grid-area: retrato; cursor: pointer; position: relative; }
+  .retrato-marco { width: 58px; height: 58px; display: flex; align-items: center; justify-content: center; }
+  .sprite-retrato { width: 46px; height: 46px; }
+  #panel-retrato:active .retrato-marco { transform: scale(.95); }
+  /* Pista de que el retrato se abre */
+  #panel-retrato::after {
+    content: '+';
+    position: absolute; right: 0; top: 42px;
+    width: 16px; height: 16px;
+    background: var(--oro); color: #241a12;
+    font-family: var(--f-pixel); font-size: 9px; line-height: 17px; text-align: center;
+  }
+
+  #panel-stats { grid-area: stats; display: grid; align-content: space-between; height: 58px; }
+  .stat-barra { margin: 0; gap: 6px; }
+  .stat-barra .barra { height: 19px; }
+  .barra-texto { font-size: 8px; }
+  .fila-nivel { margin: 0; gap: 6px; }
+  .nivel-grande { font-size: 8px; width: 42px; flex: 0 0 42px; text-shadow: none; white-space: nowrap; }
+  .fila-nivel .barra { height: 10px; }
+
+  #barra-superior { grid-area: barra; flex-wrap: nowrap; gap: 6px; padding: 5px 6px; border-width: 2px; }
+  .bs-item, .bs-vigilia, .bs-niebla {
+    flex: 1 1 auto; min-width: 0;
+    flex-direction: column; align-items: stretch; justify-content: center; gap: 4px;
+    padding: 0; border: 0; text-align: center;
+  }
+  .bs-etq { font-size: 6px; }
+  .bs-val { font-size: 10px; order: 1; }
+  .mini-barra { flex: none; height: 5px; border-width: 1px; order: 2; }
+  .boton-icono { flex: 0 0 40px; width: 40px; height: 40px; margin: 0; }
+  .boton-icono .sprite { width: 26px; height: 26px; }
+  .boton-icono.encendido { border-color: var(--oro-claro); background: #6b5230; }
+
+  #marco-lienzo {
+    grid-area: mapa;
+    container-type: size;
+    display: flex;
+    justify-content: flex-start;
+    padding: 0;
+    border-width: 2px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  #marco-lienzo::-webkit-scrollbar { display: none; }
+  #lienzo {
+    --casilla: 48px;
+    --casilla: max(48px, min(100cqw / var(--cols, 15), 100cqh / var(--filas, 11)));
+    flex: none;
+    margin: auto;
+    width: calc(var(--cols, 15) * var(--casilla));
+    height: calc(var(--filas, 11) * var(--casilla));
+    max-width: none;
+    max-height: none;
+    min-height: 0;
+  }
+  /* Botón del mapa: el piso entero de un vistazo */
+  .vista-completa #lienzo { --casilla: min(100cqw / var(--cols, 15), 100cqh / var(--filas, 11)); }
+
+  #registro { grid-area: registro; height: 48px; padding: 3px 10px; border-width: 2px; font-size: 16px; line-height: 1.2; scrollbar-width: none; }
+  #registro::-webkit-scrollbar { display: none; }
+
+  #panel-inventario { grid-area: pociones; display: flex; gap: 6px; align-items: flex-start; }
+  #panel-inventario .casilla:not(.pocion) { display: none; }      /* el equipo está en la ficha */
+  #panel-inventario .casilla { width: 50px; }
+  #panel-poderes { grid-area: poderes; display: flex; gap: 6px; justify-content: flex-end; align-items: flex-start; }
+  .celda-poder { flex: 1 1 0; min-width: 0; max-width: 56px; }
+  .celda-poder:not(.lanzable) { display: none; }
+  .celda-pie { font-family: var(--f-texto); font-size: 14px; line-height: .9; min-height: 25px; color: var(--texto); }
+  .casilla .tecla { display: none; }
+  .cantidad, .coste { font-size: 9px; right: 3px; bottom: 2px; }
+
+  /* --- Modales --- */
+  #capa-modal {
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 10px calc(10px + env(safe-area-inset-bottom, 0px));
+    backdrop-filter: none;
+  }
+  .modal { padding: 20px 14px; max-height: 100%; }
+  .modal-titulo { font-size: 14px; }
+  .modal-sub { margin: 10px 0 16px; line-height: 1.2; }
+  .opciones { gap: 10px; }
+  .opcion { padding: 12px 10px; }
+  .opcion-desc { line-height: 1.2; }
+  .tienda-pie { margin-top: 16px; }
+  .tienda-pie button { width: 100%; min-width: 0; min-height: 46px; }
+  .modal-botones { margin-top: 14px; }
+  .modal-botones button { flex: 1; min-height: 46px; }
+  .bestiario { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); max-height: 60dvh; gap: 8px; padding: 0; }
+}
+
+/* Recompensas en móvil: icono a la izquierda y texto al lado, para que
+   las tres quepan a la vez sin desplazar. */
+@media (max-width: 620px) {
+  .modal-recompensa .opcion {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr);
+    column-gap: 14px;
+    text-align: left;
+  }
+  .modal-recompensa .opcion-icono { grid-row: span 2; margin: 0; align-items: center; }
+  .modal-recompensa .opcion-nombre { margin-bottom: 4px; align-self: end; }
+}
+
+/* Móviles estrechos: con cinco habilidades, cada hueco debe seguir
+   siendo tocable, así que se recorta de las pociones y de los rótulos. */
+@media (max-width: 389px) {
+  #panel-inventario, #panel-poderes { gap: 4px; }
+  #panel-inventario .casilla { width: 44px; }
+  .celda-pie { font-size: 13px; }
+}
+@media (max-width: 345px) {
+  #panel-inventario .casilla { width: 40px; }
+  #panel-poderes .celda-pie { display: none; }      /* el nombre sale al tocarla */
+}
+
+/* Móvil apaisado: el mapa a la izquierda y todo lo demás en una columna. */
+@media (max-width: 1080px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  #pantalla-juego.activa {
+    grid-template-columns: minmax(0, 1fr) 58px 48px 178px;
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "mapa retrato  stats    stats"
+      "mapa barra    barra    barra"
+      "mapa registro registro registro"
+      "mapa pociones pociones pociones"
+      "mapa poderes  poderes  poderes";
+  }
+  #panel-inventario .casilla { width: 44px; }
+  #panel-poderes { justify-content: flex-start; }
+  #registro { height: auto; }
+  .bestiario { max-height: 48dvh; }
+}

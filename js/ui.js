@@ -13,6 +13,19 @@ const UI = (() => {
   const $ = sel => document.querySelector(sel);
   const cacheURL = {};
 
+  /* La misma condición que abre el bloque "DISPOSICIÓN COMPACTA" del CSS. */
+  const CONSULTA_COMPACTA = window.matchMedia('(max-width: 760px), (max-width: 1080px) and (pointer: coarse)');
+  const esCompacta = () => CONSULTA_COMPACTA.matches;
+
+  /* Con qué se está jugando AHORA. No basta con mirar el dispositivo: hay
+     portátiles táctiles y tabletas con ratón, así que manda la última pulsación. */
+  let tactil = window.matchMedia('(pointer: coarse)').matches;
+  const esTactil = () => tactil;
+  function fijarPuntero(tipo) { tactil = tipo !== 'mouse'; }
+
+  const SVG_MAPA = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg>';
+  const SVG_SALIR = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg>';
+
   /* Convierte un sprite en <img> para poder usarlo dentro de innerHTML. */
   function urlSprite(nombre) {
     if (cacheURL[nombre]) return cacheURL[nombre];
@@ -41,6 +54,7 @@ const UI = (() => {
     document.querySelectorAll('.pantalla').forEach(p => p.classList.remove('activa'));
     const el = document.getElementById('pantalla-' + nombre);
     if (el) el.classList.add('activa');
+    window.scrollTo(0, 0);
   }
 
   function registrar(texto, tipo, color) {
@@ -92,7 +106,7 @@ const UI = (() => {
     }
     html += '</div>';
     if (o.pie !== undefined) {
-      html = '<div class="celda-poder">' + html + '<div class="celda-pie">' + (o.pie || '') + '</div></div>';
+      html = '<div class="celda-poder' + (o.hechizo ? ' lanzable' : '') + '">' + html + '<div class="celda-pie">' + (o.pie || '') + '</div></div>';
     }
     return html;
   }
@@ -134,10 +148,13 @@ const UI = (() => {
         '<span class="bs-val">' + sinPisar + '</span>' +
       '</div>' +
       '<div class="bs-item"><span class="bs-etq">ORO</span><span class="bs-val oro">' + j.oro + '</span></div>' +
-      '<button id="boton-bestiario" class="boton-icono" data-tip="Bestiario (tecla B): todo lo que has descubierto.">' +
+      '<button id="boton-mapa" class="boton-icono solo-compacto' + (vistaCompleta() ? ' encendido' : '') +
+        '" aria-label="Ver el mapa entero" aria-pressed="' + vistaCompleta() + '">' + SVG_MAPA + '</button>' +
+      '<button id="boton-bestiario" class="boton-icono" aria-label="Bestiario" data-tip="Bestiario (tecla B): todo lo que has descubierto.">' +
         icono('pergamino') + '</button>' +
-      '<button id="boton-abandonar" class="boton-icono" data-tip="Abandonar la partida y volver al menú.">' +
-        icono('espada') + '</button>';
+      '<button id="boton-abandonar" class="boton-icono" aria-label="Abandonar la partida" data-tip="Abandonar la partida y volver al menú.">' +
+        '<span class="solo-amplio">' + icono('espada') + '</span>' +
+        '<span class="solo-compacto">' + SVG_SALIR + '</span></button>';
 
     // --- Retrato ---
     $('#panel-retrato').innerHTML =
@@ -239,6 +256,16 @@ const UI = (() => {
     if (t) t.classList.add('oculto');
   }
 
+  // Vista del piso entero (botón del mapa, solo en la disposición compacta).
+  function vistaCompleta() { return $('#marco-lienzo').classList.contains('vista-completa'); }
+
+  function alternarVistaCompleta() {
+    const activa = $('#marco-lienzo').classList.toggle('vista-completa');
+    const b = $('#boton-mapa');
+    if (b) { b.classList.toggle('encendido', activa); b.setAttribute('aria-pressed', activa); }
+    Render.recentrar();
+  }
+
   function colocarTooltip(ev) {
     const t = tooltip();
     if (!t || t.classList.contains('oculto')) return;
@@ -254,9 +281,103 @@ const UI = (() => {
   function pintarTooltip(html, ev) {
     const t = tooltip();
     if (!t) return;
+    t.className = '';
+    t.style.cssText = '';
     t.innerHTML = html;
-    t.classList.remove('oculto');
     colocarTooltip(ev);
+  }
+
+  /* --------------------------------------------------------------
+     FICHA ANCLADA — la versión táctil del tooltip
+     --------------------------------------------------------------
+     fila: fila del mapa que NO se debe tapar. La ficha va abajo, cerca
+     del pulgar, salvo que ahí pise esa fila. Puede montarse sobre la
+     barra superior y el registro, pero nunca sobre la vida. */
+  function pintarAnclado(html, accion, fila) {
+    const t = tooltip();
+    if (!t) return;
+    t.className = 'anclado';
+    t.style.cssText = '';
+    t.innerHTML =
+      '<div class="tt-cuerpo">' + html + '</div>' +
+      (accion ? '<div class="tt-acciones"><button class="boton-principal ' + (accion.clase || '') +
+                '" data-ficha="' + accion.id + '">' + accion.texto + '</button></div>' : '') +
+      '<button class="tt-cerrar" data-ficha="cerrar" aria-label="Cerrar">✕</button>';
+    colocarAnclado(t, fila);
+  }
+
+  function colocarAnclado(t, fila) {
+    if (!$('#capa-modal').classList.contains('oculto')) {
+      t.style.left = t.style.right = '10px';
+      t.style.maxHeight = '60%';
+      t.style.bottom = 'calc(10px + env(safe-area-inset-bottom, 0px))';
+      return;
+    }
+
+    const marcoMapa = $('#marco-lienzo');
+    const r = marcoMapa.getBoundingClientRect();
+    const ancho = Math.min(460, r.width);
+    t.style.width = ancho + 'px';
+    t.style.left = (r.left + (r.width - ancho) / 2) + 'px';
+
+    // Hueco disponible: el mapa más lo que tenga justo encima y debajo.
+    const encolumna = e => e.left < r.right - 10 && e.right > r.left + 10;
+    const barra = $('#barra-superior').getBoundingClientRect();
+    const registro = $('#registro').getBoundingClientRect();
+    const techo = encolumna(barra) ? Math.min(r.top, barra.top) : r.top;
+    const suelo = encolumna(registro) ? Math.max(r.bottom, registro.bottom) : r.bottom;
+    const f = fila === undefined ? null : Render.filaEnPantalla(fila);
+    const lado = f ? f.abajo - f.arriba : 48;
+    // Nunca tan alta que no quede sitio para ver una casilla.
+    t.style.maxHeight = Math.max(150, Math.min(suelo - r.top, r.bottom - techo) - lado - 4) + 'px';
+
+    /* Cuánto pisaría la fila en cada lado y cuánto se puede correr el mapa
+       para evitarlo. Gana el lado que no la tape; a igualdad, abajo. */
+    const alto = t.offsetHeight + 2;
+    let arriba = false, correr = 0;
+    if (f) {
+      const pisaAbajo = Math.max(0, alto - (suelo - f.abajo));
+      const pisaArriba = Math.max(0, alto - (f.arriba - techo));
+      const margenAbajo = marcoMapa.scrollHeight - marcoMapa.clientHeight - marcoMapa.scrollTop;
+      const quedaAbajo = Math.max(0, pisaAbajo - margenAbajo);
+      const quedaArriba = Math.max(0, pisaArriba - marcoMapa.scrollTop);
+      arriba = quedaArriba < quedaAbajo || (quedaArriba === quedaAbajo && pisaArriba < pisaAbajo);
+      correr = arriba ? -pisaArriba : pisaAbajo;
+    }
+    if (arriba) t.style.top = techo + 'px';
+    else t.style.bottom = (window.innerHeight - suelo) + 'px';
+    if (correr) { Render.soltarCamara(); marcoMapa.scrollTop += correr; }
+  }
+
+  /* Ficha de combate de la casilla (x, y). Devuelve false si ahí ya no
+     queda ningún monstruo, para que quien llama la cierre. */
+  function mostrarFichaCombate(estado, x, y) {
+    const c = Mazmorra.celda(estado.mazmorra, x, y);
+    const mo = c && c.revelado && c.contenido;
+    if (!mo || (mo.tipo !== 'monstruo' && mo.tipo !== 'jefe')) return false;
+
+    const j = estado.jugador;
+    const adyacente = Mazmorra.esAdyacente(estado.pos, { x: x, y: y });
+    let accion = null;
+    if (adyacente) {
+      const mortal = Combate.preverIntercambio(j, mo).jugadorMuerto;
+      accion = { id: 'atacar', texto: mortal ? 'ATACAR (TE MATA)' : 'ATACAR', clase: mortal ? 'peligro' : '' };
+    }
+    pintarAnclado(fichaCombate(j, mo, adyacente), accion, y);
+    return true;
+  }
+
+  // Mientras apuntas con una habilidad: qué hace, qué tocar y cómo salir.
+  function mostrarFichaHechizo(estado) {
+    const h = estado.hechizoActivo;
+    if (!h) return;
+    pintarAnclado(
+      '<div class="tt-cab">' + h.nombre.toUpperCase() + '</div>' +
+      '<div class="tt-txt">' + h.desc + '</div>' +
+      '<div class="tt-aviso">' + (h.objetivo === 'casilla'
+        ? 'Toca una casilla explorada y libre.'
+        : 'Toca a un monstruo que tengas al lado.') + '</div>',
+      { id: 'cerrar', texto: 'CANCELAR' }, estado.pos.y);
   }
 
   function mostrarTooltipMapa(estado, cx, cy, ev) {
@@ -420,8 +541,49 @@ const UI = (() => {
     return html;
   }
 
+  /* La misma previsualización, resumida para que quepa en el móvil sin
+     tapar el combate. Los números salen de las mismas funciones. */
+  function fichaCombate(j, mo, adyacente) {
+    let html = '<div class="tt-cab ' + (mo.tipo === 'jefe' ? 'jefe' : '') + '">' + mo.nombre.toUpperCase() +
+               ' <span style="color:' + Render.colorNivel(mo.nivel, j.nivel) + '">Lv. ' + mo.nivel + '</span>' +
+               '<div class="fc-pv">' + mo.pv + '/' + mo.pvMax + ' HP</div></div>';
+    if (mo.debilitado) {
+      html += '<div class="fc-fila"><span>DEBILITADO</span><div class="verde">Pega un ' + Math.round(mo.debilitado * 100) + '% menos.</div></div>';
+    }
+    for (const r of Combate.textoRasgos(mo)) {
+      html += '<div class="fc-fila"><span>' + r.nombre.toUpperCase() + '</span><div>' + r.desc + '</div></div>';
+    }
+    // Solo la del jefe sigue creciendo; la de los demás ya va en su vida.
+    if (mo.tipo === 'jefe' && mo.vigilia > 1.01) {
+      html += '<div class="fc-fila tt-aviso"><span>VIGILIA</span><div>x' + mo.vigilia.toFixed(2) + ' y subiendo con cada casilla.</div></div>';
+    }
+    if (!adyacente) return html + '<div class="fc-fila tt-aviso"><span>LEJOS</span><div>Ponte a su lado para poder atacarle.</div></div>';
+
+    const uno = Combate.preverIntercambio(j, mo);
+    const todo = Combate.preverCombateCompleto(j, mo);
+    const pvMax = Jugador.pvMax(j);
+    const tono = pv => pv > pvMax * 0.5 ? 'tt-ok' : (pv > pvMax * 0.2 ? 'tt-aviso' : 'tt-peligro');
+
+    html += '<div class="fc-fila fc-golpe"><span>UN GOLPE</span><div>Le haces <b>' + uno.danoInfligido + '</b>, te hace <b>' + uno.danoRecibido + '</b>. ' +
+      (uno.monstruoMuerto ? '<span class="tt-ok">Lo matas.</span>'
+        : uno.jugadorMuerto ? '<span class="tt-peligro">TE MATA.</span>'
+        : '<span class="' + tono(uno.pvRestante) + '">Te quedan ' + uno.pvRestante + ' HP.</span>') + '</div></div>';
+
+    html += '<div class="fc-fila"><span>AL FINAL</span><div>';
+    if (todo.estancado) html += '<span class="tt-peligro">No puedes matarlo: se cura más rápido de lo que le pegas.</span>';
+    else if (!todo.ganas) html += '<span class="tt-peligro">Mueres en el golpe ' + todo.intercambios + '.</span>';
+    else {
+      html += todo.intercambios + (todo.intercambios === 1 ? ' golpe' : ' golpes') + ', te cuesta <b>' + todo.coste + '</b>. ' +
+              '<span class="' + tono(todo.pvRestante) + '">Acabas con ' + todo.pvRestante + ' HP.</span> +' + todo.xp + ' XP' +
+              (todo.xp >= Datos.xpNecesaria(j.nivel) - j.xp ? ' <span class="tt-ok">¡Subes de nivel!</span>' : '');
+    }
+    return html + '</div></div>';
+  }
+
   function mostrarTooltipTexto(txt, ev) {
-    pintarTooltip('<div class="tt-txt tt-simple">' + String(txt).replace(/\n/g, '<br>') + '</div>', ev);
+    const html = '<div class="tt-txt tt-simple">' + String(txt).replace(/\n/g, '<br>') + '</div>';
+    if (ev) pintarTooltip(html, ev);
+    else pintarAnclado(html);       // táctil: sin puntero al que pegarse
   }
 
   /* ==============================================================
@@ -430,11 +592,64 @@ const UI = (() => {
   function abrirModal(html, clase) {
     $('#modal').className = 'modal ' + (clase || '');
     $('#modal').innerHTML = html;
+    $('#modal').scrollTop = 0;
     $('#capa-modal').classList.remove('oculto');
+    ocultarTooltip();
   }
 
   function cerrarModal() {
     $('#capa-modal').classList.add('oculto');
+    ocultarTooltip();
+  }
+
+  /* ==============================================================
+     FICHA DEL PERSONAJE
+     --------------------------------------------------------------
+     En móvil el panel lateral se queda en las barras y los botones; lo
+     demás (y lo que en el ordenador explican los tooltips) está aquí.
+     ============================================================== */
+  function mostrarPersonaje(estado, alCerrar) {
+    const j = estado.jugador;
+    const linea = (sprite, nombre, valor, desc, clase) =>
+      '<div class="pj-linea' + (sprite ? '' : ' sin-icono') + (clase ? ' ' + clase : '') + '">' +
+        (sprite ? icono(sprite) : '') +
+        '<span class="pj-nombre">' + nombre + '</span><span class="pj-valor">' + valor + '</span>' +
+        '<span class="pj-desc">' + desc + '</span></div>';
+    const grupo = (titulo, lineas) => !lineas ? '' :
+      '<div class="pj-grupo"><h3 class="seccion">' + titulo + '</h3>' + lineas + '</div>';
+
+    const est =
+      linea('', 'DAÑO', Jugador.dano(j), 'Por golpe, con el arma incluida.') +
+      linea('', 'ARMADURA', Jugador.armadura(j), 'Se resta de cada golpe enemigo. Los ataques etéreos la ignoran.') +
+      linea('', 'HP / CASILLA', '+' + Jugador.regenPVExacto(j).toFixed(1), 'Al pisar una casilla nueva. Las fracciones se acumulan.') +
+      linea('', j.def.recurso.toUpperCase() + ' / CASILLA', '+' + Jugador.regenRecursoExacto(j).toFixed(1), 'Al pisar una casilla nueva.') +
+      linea('', 'EXPERIENCIA', j.xp + '/' + Datos.xpNecesaria(j.nivel), 'Subir de nivel te cura un 35%.') +
+      (Jugador.tienePasiva(j, 'filo_certero')
+        ? linea('', 'CRÍTICO EN', 3 - (j.golpesDados % 3), 'Filo Certero: cada 3.er golpe hace daño doble.') : '');
+
+    const equipo = ['arma', 'armadura', 'amuleto'].map(r => {
+      const o = j.equipo[r];
+      return o ? linea(o.sprite, '<span style="color:' + o.calidad.color + '">' + o.nombre + '</span>', '', Objetos.resumen(o))
+               : linea('', r.toUpperCase(), '—', 'Sin equipar.', 'bloqueada');
+    }).join('');
+
+    const hechizos =
+      Jugador.hechizos(j).map(h => linea(h.sprite, h.nombre, Jugador.costeHechizo(j, h) + ' ' + j.def.recurso, h.desc)).join('') +
+      Jugador.hechizosBloqueados(j).map(h => linea(h.sprite, h.nombre, 'Lv. ' + h.nivel, h.desc, 'bloqueada')).join('');
+
+    const pasivas =
+      j.pasivas.map(id => Datos.PASIVAS.find(p => p.id === id)).filter(Boolean)
+        .map(p => linea(p.sprite, p.nombre, '', p.desc)).join('') +
+      Datos.MEJORAS.filter(m => Jugador.nivelMejora(j, m.id) > 0)
+        .map(m => linea(m.sprite, m.nombre, 'x' + Jugador.nivelMejora(j, m.id), m.desc)).join('');
+
+    abrirModal(
+      '<h2 class="modal-titulo">' + j.def.nombre.toUpperCase() + ' · LV. ' + j.nivel + '</h2>' +
+      grupo('Estadísticas', est) + grupo('Equipo', equipo) +
+      grupo('Habilidades', hechizos) + grupo('Pasivas', pasivas) +
+      '<div class="modal-botones"><button class="boton-principal" id="btn-cerrar-personaje">VOLVER</button></div>',
+      'modal-personaje');
+    $('#btn-cerrar-personaje').addEventListener('click', () => { cerrarModal(); if (alCerrar) alCerrar(); });
   }
 
   function mostrarRecompensa(jefe, opciones, alElegir) {
@@ -575,6 +790,8 @@ const UI = (() => {
   return {
     icono, urlSprite, mostrarPantalla, registrar, limpiarRegistro, refrescar,
     mostrarTooltipMapa, mostrarTooltipTexto, ocultarTooltip, colocarTooltip,
+    esTactil, esCompacta, fijarPuntero, alternarVistaCompleta,
+    mostrarFichaCombate, mostrarFichaHechizo, mostrarPersonaje,
     mostrarRecompensa, mostrarTienda, mostrarMuerte, mostrarBestiario, cerrarModal, escapar
   };
 })();

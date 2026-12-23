@@ -146,7 +146,8 @@ const Juego = (() => {
       Bestiario.registrarVisto(mo, estado.piso);
       Render.aviso(x, y, '¡' + mo.nombre.toUpperCase() + '!', '#ff8b6b', 9);
       Render.destello(x, y, '#d94f45');
-      UI.registrar('Descubres ' + mo.nombre + ' (Lv.' + mo.nivel + '). Te bloquea el paso.', 'aviso');
+      UI.registrar('Descubres ' + mo.nombre + ' (Lv.' + mo.nivel + '). Te bloquea el paso.' +
+                   (UI.esTactil() ? ' Tócalo para ver el combate.' : ''), 'aviso');
       UI.refrescar(estado);
       return;
     }
@@ -396,7 +397,7 @@ const Juego = (() => {
     const c = estado.confirmarMuerte;
     if (c && c.x === x && c.y === y && ahora < c.hasta) { estado.confirmarMuerte = null; return false; }
     estado.confirmarMuerte = { x: x, y: y, hasta: ahora + 4000 };
-    UI.registrar('¡CUIDADO! Ese intercambio TE MATA. Vuelve a hacer clic si lo tienes claro.', 'critico');
+    UI.registrar('¡CUIDADO! Ese intercambio TE MATA. Vuelve a pulsar si lo tienes claro.', 'critico');
     Render.aviso(x, y, '¡TE MATA!', '#ff4d4d', 12);
     return true;
   }
@@ -520,7 +521,8 @@ const Juego = (() => {
     if (h.objetivo === 'area') { lanzarEnArea(h); return; }
 
     estado.hechizoActivo = h;
-    UI.registrar('Selecciona objetivo para ' + h.nombre + ' (clic derecho o Esc para cancelar).', 'aviso');
+    UI.registrar('Selecciona objetivo para ' + h.nombre +
+                 (UI.esTactil() ? '.' : ' (clic derecho o Esc para cancelar).'), 'aviso');
     UI.refrescar(estado);
   }
 
